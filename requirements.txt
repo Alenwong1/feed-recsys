@@ -1,0 +1,14 @@
+torch>=2.4
+numpy
+pandas>=2.2
+scipy
+scikit-learn
+lightgbm
+faiss-cpu
+onnx
+onnxruntime
+fastapi
+uvicorn
+httpx
+pyarrow
+pytest

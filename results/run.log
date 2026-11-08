@@ -1,0 +1,34 @@
+[    2.3s] loaded: {'train': {'rows': 1139908, 'users': 26206, 'items': 7538, 'ctr': 0.4634593318057247}, 'test': {'rows': 295497, 'users': 25877, 'items': 6618, 'ctr': 0.4450028257478079}, 'random': {'rows': 1186059, 'users': 27285, 'items': 7583, 'ctr': 0.1761581843736273}}
+[    5.4s] features built
+[   14.9s] retrieval popularity: {"recall@50": 0.1227, "recall@100": 0.1938, "recall@500": 0.441, "ndcg@10": 0.0387, "replay_ctr@100": 0.3207, "replay_n@100": 14311, "random_log_ctr": 0.1762}
+[   27.7s] retrieval item_cf: {"recall@50": 0.1994, "recall@100": 0.2988, "recall@500": 0.6275, "ndcg@10": 0.0568, "replay_ctr@100": 0.3737, "replay_n@100": 13485, "random_log_ctr": 0.1762}
+[   52.1s] two-tower epoch 1/3 loss 6.6058
+[  155.9s] two-tower epoch 2/3 loss 6.1816
+[  278.4s] two-tower epoch 3/3 loss 5.9791
+[  300.0s] retrieval two_tower_no_logq: {"recall@50": 0.0645, "recall@100": 0.1101, "recall@500": 0.3385, "ndcg@10": 0.013, "replay_ctr@100": 0.279, "replay_n@100": 15012, "random_log_ctr": 0.1762}
+[  414.6s] two-tower epoch 1/3 loss 6.9395
+[  520.8s] two-tower epoch 2/3 loss 6.2918
+[  626.8s] two-tower epoch 3/3 loss 6.0508
+[  649.1s] retrieval two_tower: {"recall@50": 0.2029, "recall@100": 0.3095, "recall@500": 0.6608, "ndcg@10": 0.0576, "replay_ctr@100": 0.3806, "replay_n@100": 13349, "random_log_ctr": 0.1762}
+[  649.1s] ranker rows: fit 819,696, valid 39,668
+[  842.3s] lightgbm is_click: best iteration 314
+[  972.3s] lightgbm long_view: best iteration 247
+[ 1077.5s] lightgbm is_like: best iteration 178
+[ 1335.2s] mmoe epoch 1/3 loss 1.2475 valid AUC is_click=0.7477 long_view=0.7508 is_like=0.8045
+[ 1370.5s] mmoe epoch 2/3 loss 1.2084 valid AUC is_click=0.7513 long_view=0.7535 is_like=0.8189
+[ 1404.3s] mmoe epoch 3/3 loss 1.1938 valid AUC is_click=0.7517 long_view=0.7535 is_like=0.8240
+[ 1474.5s] ranking item_ctr_prior on test: is_click:auc=0.6781,gauc=0.6229 long_view:auc=0.6769,gauc=0.6226 is_like:auc=0.5403,gauc=0.4624
+[ 1476.2s] ranking item_ctr_prior on random: is_click:auc=0.5415,gauc=0.5378 long_view:auc=0.5620,gauc=0.5541 is_like:auc=0.4908,gauc=0.4575
+[ 1476.6s] ranking lightgbm on test: is_click:auc=0.7307,gauc=0.6340 long_view:auc=0.7370,gauc=0.6473 is_like:auc=0.7908,gauc=0.6575
+[ 1478.6s] ranking lightgbm on random: is_click:auc=0.6665,gauc=0.5729 long_view:auc=0.6895,gauc=0.5977 is_like:auc=0.7043,gauc=0.5581
+[ 1479.0s] ranking mmoe_din on test: is_click:auc=0.7302,gauc=0.6328 long_view:auc=0.7356,gauc=0.6461 is_like:auc=0.8044,gauc=0.6468
+[ 1480.8s] ranking mmoe_din on random: is_click:auc=0.6635,gauc=0.5701 long_view:auc=0.6882,gauc=0.5959 is_like:auc=0.7488,gauc=0.5486
+[ 1560.8s] pipeline retrieval_only: {"recall@10": 0.0685, "ndcg@10": 0.0568, "distinct_tags@10": 5.6164}
+[ 1560.8s] pipeline retrieve+rank: {"recall@10": 0.0191, "ndcg@10": 0.0175, "distinct_tags@10": 5.481}
+[ 1560.9s] pipeline retrieve+rank_blend: {"recall@10": 0.0363, "ndcg@10": 0.0328, "distinct_tags@10": 5.0409}
+[ 1560.9s] pipeline retrieve+rank_blend+mmr: {"recall@10": 0.0363, "ndcg@10": 0.0328, "distinct_tags@10": 5.1146}
+[ 1835.7s] pipeline replay retrieval_only: ctr@100=0.3806 (n=13349, random-log ctr=0.1762)
+[ 1837.0s] pipeline replay retrieve+rank: ctr@100=0.3717 (n=14066, random-log ctr=0.1762)
+[ 1838.0s] pipeline replay retrieve+rank_blend: ctr@100=0.3934 (n=13502, random-log ctr=0.1762)
+[ 1838.7s] exported serving artifacts
+[ 1838.7s] done

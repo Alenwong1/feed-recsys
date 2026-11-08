@@ -1,0 +1,7 @@
+data/
+artifacts/*.pt
+__pycache__/
+*.pyc
+.pytest_cache/
+results/stdout.txt
+results/server.log
