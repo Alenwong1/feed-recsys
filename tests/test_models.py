@@ -39,7 +39,7 @@ def test_ranker_shapes(data_dir):
 def test_pipeline_writes_metrics(trained):
     M = json.load(open(os.path.join(trained["out"], "metrics.json")))
     assert M["leakage"]["ok"]
-    assert set(M["retrieval"]) == {"popularity", "item_cf", "two_tower_no_logq", "two_tower"}
+    assert {"popularity", "item_cf", "two_tower_no_logq", "two_tower", "two_tower+item_cf_rrf"} <= set(M["retrieval"])
     # the synthetic data has a planted user%4 == item%4 affinity, so a learned ranker beats the prior
     assert M["ranking"]["lightgbm/test/is_click"]["auc"] > 0.6
     assert os.path.exists(os.path.join(trained["out"], "RESULTS.md"))
@@ -55,3 +55,22 @@ def test_onnx_ranker_matches_torch(trained, data_dir):
              "hist": rng.integers(0, cat.num_items, (b, D.HIST_LEN)), "dense": rng.random((b, len(D.DENSE_COLS))).astype(np.float32)}
     out = sess.run(None, feeds)[0]
     assert out.shape == (b, len(D.TASKS)) and np.isfinite(out).all()
+
+
+def test_rrf_prefers_items_both_channels_agree_on():
+    from feedrec.retrieval.fusion import rrf
+    out = rrf(np.array([[1, 2, 3, 0]]), np.array([[3, 4, 1, 0]]), 4)
+    assert set(out[0][:2]) == {1, 3} and 0 not in out[0][:4]
+
+
+def test_two_tower_loss_variants_are_finite(data_dir):
+    from feedrec.retrieval.two_tower import TwoTower
+    cat = D.load_catalog(data_dir)
+    m = TwoTower(cat)
+    u = torch.nn.functional.normalize(torch.randn(6, 64), dim=-1)
+    i = torch.nn.functional.normalize(torch.randn(6, 64), dim=-1)
+    ids = torch.tensor([1, 2, 3, 3, 4, 5])  # a duplicated item must not be its own negative
+    lq = torch.log(torch.full((6,), 0.1))
+    ex = torch.nn.functional.normalize(torch.randn(4, 64), dim=-1)
+    for kw in (dict(), dict(corrected=True), dict(extra=ex, extra_log_q=torch.zeros(4)), dict(extra=ex, extra_log_q=torch.zeros(4), corrected=True)):
+        assert torch.isfinite(m.loss(u, i, ids, lq, **kw))

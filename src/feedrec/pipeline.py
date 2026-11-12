@@ -23,6 +23,7 @@ from .ranking.gbdt import predict_gbdt, train_gbdt
 from .ranking.mmoe import predict_mmoe, train_mmoe
 from .rerank import mmr
 from .retrieval.baselines import ItemCF, Popularity
+from .retrieval.fusion import rrf
 from .retrieval.index import ItemIndex
 from .retrieval.two_tower import item_embeddings, train_two_tower, user_embeddings
 
@@ -68,10 +69,11 @@ def main(argv=None):
     ap.add_argument("--data", default=None)
     ap.add_argument("--out", default="results")
     ap.add_argument("--artifacts", default="artifacts")
-    ap.add_argument("--epochs-tt", type=int, default=3)
+    ap.add_argument("--epochs-tt", type=int, default=15)
     ap.add_argument("--epochs-rank", type=int, default=3)
     ap.add_argument("--pipeline-users", type=int, default=8000)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--i2i-neighbors", type=int, default=100)
     ap.add_argument("--reuse", action="store_true", help="load saved two-tower / MMoE checkpoints instead of retraining")
     args = ap.parse_args(argv)
     os.makedirs(args.out, exist_ok=True)
@@ -125,6 +127,9 @@ def main(argv=None):
     icf = ItemCF().fit(train, cat.num_users, cat.num_items)
     score_retrieval("item_cf", icf.recommend(eval_users, seen, K), icf.recommend(rand_users, rand_seen, K))
     del icf
+    i2i = ItemCF(neighbors=args.i2i_neighbors).fit(train, cat.num_users, cat.num_items)  # sparse channel, also served
+    cf_ranked, cf_rand = i2i.recommend(eval_users, seen, K), i2i.recommend(rand_users, rand_seen, K)
+    score_retrieval(f"item_cf_top{args.i2i_neighbors}_neighbors", cf_ranked, cf_rand)
 
     tt_models = {}
     for name, logq in [("two_tower_no_logq", False), ("two_tower", True)]:
@@ -140,8 +145,11 @@ def main(argv=None):
         ranked = index.search(user_embeddings(m, cat, eval_users, final_hist), K, seen)
         ranked_rand = index.search(user_embeddings(m, cat, rand_users, final_hist), K, rand_seen)
         score_retrieval(name, ranked, ranked_rand)
-        tt_models[name] = (m, ivec, index)
-    tt, ivec, index = tt_models["two_tower"]
+        tt_models[name] = (m, ivec, index, ranked, ranked_rand)
+    tt, ivec, index, tt_ranked, tt_rand = tt_models["two_tower"]
+    # two retrieval channels (embedding + item-to-item), fused by reciprocal rank
+    fused, fused_rand = rrf(tt_ranked, cf_ranked, K), rrf(tt_rand, cf_rand, K)
+    score_retrieval("two_tower+item_cf_rrf", fused, fused_rand)
     M["retrieval"] = retr
 
     # ------------------------------------------------------------------ ranking
@@ -179,7 +187,7 @@ def main(argv=None):
     pu = eval_users[pick]
     ptruth = [truth[i] for i in pick]
     pseen = [seen[i] for i in pick]
-    cands = index.search(user_embeddings(tt, cat, pu, final_hist), K, pseen)
+    cands = fused[pick]
     psc = score_candidates(mm, pu, cands, state, cat, final_hist)
     ranked_arr, _ = rerank_topn(cands, psc)
     blend_arr, blend_sc = rerank_topn(cands, blend_with_retrieval(psc))
@@ -191,7 +199,7 @@ def main(argv=None):
                       "distinct_tags@10": tag_coverage(arr, cat.item_tag, 10)}
         log(f"pipeline {name}: " + json.dumps({k: round(v, 4) for k, v in pipe[name].items()}))
     # unbiased replay of ranked top-100 vs retrieval top-100, on all random-log users
-    rc = index.search(user_embeddings(tt, cat, rand_users, final_hist), K, rand_seen)
+    rc = fused_rand
     rsc = score_candidates(mm, rand_users, rc, state, cat, final_hist)
     rtop, _ = rerank_topn(rc, rsc)
     rblend, _ = rerank_topn(rc, blend_with_retrieval(rsc))
@@ -210,7 +218,7 @@ def main(argv=None):
     np.save(os.path.join(args.artifacts, "final_hist.npy"), final_hist)
     with open(os.path.join(args.artifacts, "state.pkl"), "wb") as f:
         pickle.dump({"state": state, "user_cats": cat.user_cats, "item_cats": cat.item_cats,
-                     "item_tag": cat.item_tag, "seen": seen_map}, f)
+                     "item_tag": cat.item_tag, "seen": seen_map, "i2i": i2i.sim}, f)
     log("exported serving artifacts")
 
     M["runtime_s"] = round(time.time() - t0, 1)

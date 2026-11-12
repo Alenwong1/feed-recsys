@@ -16,8 +16,10 @@ Leakage check passed: **True** (every train event is earlier than every test and
 | --- | --- | --- | --- | --- | --- |
 | popularity | 0.1227 | 0.1938 | 0.4410 | 0.0387 | 0.3207 (n=14,311) |
 | item_cf | 0.1994 | 0.2988 | 0.6275 | 0.0568 | 0.3737 (n=13,485) |
-| two_tower_no_logq | 0.0645 | 0.1101 | 0.3385 | 0.0130 | 0.2790 (n=15,012) |
-| two_tower | 0.2029 | 0.3095 | 0.6608 | 0.0576 | 0.3806 (n=13,349) |
+| item_cf_top500_neighbors | 0.1986 | 0.2961 | 0.6112 | 0.0570 | 0.3710 (n=13,531) |
+| two_tower_no_logq | 0.0671 | 0.1201 | 0.4069 | 0.0118 | 0.2776 (n=15,282) |
+| two_tower | 0.2158 | 0.3324 | 0.6892 | 0.0564 | 0.3794 (n=13,520) |
+| two_tower+item_cf_rrf | 0.2384 | 0.3484 | 0.6833 | 0.0680 | 0.3907 (n=13,379) |
 
 Replay CTR@100 is the click rate on randomly exposed videos that fall inside each user's top-100; the random log's overall CTR is 0.1762.
 
@@ -38,13 +40,13 @@ Replay CTR@100 is the click rate on randomly exposed videos that fall inside eac
 
 | stage | Recall@10 | NDCG@10 | distinct tags@10 | replay CTR@100 |
 | --- | --- | --- | --- | --- |
-| retrieval_only | 0.0685 | 0.0568 | 5.62 | 0.3806 |
-| retrieve+rank | 0.0191 | 0.0175 | 5.48 | 0.3717 |
-| retrieve+rank_blend | 0.0363 | 0.0328 | 5.04 | 0.3934 |
-| retrieve+rank_blend+mmr | 0.0363 | 0.0328 | 5.11 | n/a |
+| retrieval_only | 0.0828 | 0.0680 | 5.56 | 0.3907 |
+| retrieve+rank | 0.0177 | 0.0164 | 6.01 | 0.3639 |
+| retrieve+rank_blend | 0.0451 | 0.0402 | 5.43 | 0.4002 |
+| retrieve+rank_blend+mmr | 0.0437 | 0.0391 | 5.57 | n/a |
 
 ## Serving (CPU)
 
-2,000 requests at concurrency 8: p50 68.0 ms, p99 110.5 ms, 113 QPS on 2 CPU cores.
+2,000 requests at concurrency 8: p50 64.0 ms, p99 96.4 ms, 121 QPS on 2 CPU cores.
 
-Total runtime: 1839 s.
+Total runtime: 495 s.

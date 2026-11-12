@@ -16,6 +16,8 @@ from fastapi import FastAPI, HTTPException
 
 from ..data import DENSE_COLS, ITEM_CAT_COLS
 from ..rerank import mmr
+from ..retrieval.baselines import i2i_candidates
+from ..retrieval.fusion import rrf_one
 from ..retrieval.index import ItemIndex
 
 
@@ -36,6 +38,7 @@ class Recommender:
         self.state, self.user_cats, self.item_cats, self.seen = a["state"], a["user_cats"], a["item_cats"], a["seen"]
         self.authors = self.item_cats[:, ITEM_CAT_COLS.index("author")]
         self.tags = a["item_tag"]
+        self.i2i = a["i2i"]
         self.index = ItemIndex(self.item_vecs, "hnsw")
         self.n_candidates = n_candidates
         self.num_users = len(self.user_cats)
@@ -58,8 +61,9 @@ class Recommender:
         hist = self.final_hist[user:user + 1]
         emb = self.user_tower.run(None, {"uid": np.array([user]), "ucats": self.user_cats[user:user + 1], "hist": hist})[0]
         seen = self.seen.get(user, np.array([], np.int64))
-        cands = self.index.search(emb, self.n_candidates, [seen])[0]
-        cands = cands[cands > 0]
+        emb_cands = self.index.search(emb, self.n_candidates, [seen])[0]
+        cf_cands = i2i_candidates(self.i2i, seen, self.n_candidates)
+        cands = rrf_one([emb_cands, cf_cands], self.n_candidates)    # same fusion as the offline pipeline
         t["retrieve_ms"] = (time.perf_counter() - t0) * 1e3
 
         t1 = time.perf_counter()
