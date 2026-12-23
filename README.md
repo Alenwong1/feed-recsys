@@ -9,7 +9,7 @@ give an unbiased estimate of how a policy would do online. The two disagree, and
 pull a few hundred candidates out of the catalog, score them with a heavier model, re-order for diversity,
 answer in tens of milliseconds.
 
-## Results (CPU, 2 cores; full tables in [results/RESULTS.md](results/RESULTS.md))
+## Results ( full tables in [results/RESULTS.md](results/RESULTS.md))
 
 **Retrieval** — 23k test users, ground truth = videos they clicked in the 17 test days that they had not clicked before.
 
